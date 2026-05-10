@@ -19,6 +19,9 @@ const PERMISSIONS = [
   { resource: "invoices", action: "update" },
   { resource: "invoices", action: "delete" },
   { resource: "invoices", action: "approve" },
+  { resource: "invoices", action: "post" },
+  { resource: "invoices", action: "void" },
+  { resource: "invoices", action: "cancel" },
   { resource: "invoices", action: "export" },
   // Payments
   { resource: "payments", action: "create" },
@@ -147,7 +150,7 @@ const ROLE_PERMISSION_MAP: Record<string, string[]> = {
   ORG_ADMIN: PERMISSIONS.map((p) => `${p.resource}:${p.action}`),
   FINANCE_MANAGER: [
     // Full access to financial operations
-    "invoices:create", "invoices:read", "invoices:update", "invoices:approve", "invoices:export",
+    "invoices:create", "invoices:read", "invoices:update", "invoices:approve", "invoices:post", "invoices:void", "invoices:cancel", "invoices:export",
     "payments:create", "payments:read", "payments:update", "payments:approve", "payments:refund", "payments:export",
     "customers:create", "customers:read", "customers:update", "customers:export",
     "credit_notes:create", "credit_notes:read", "credit_notes:update", "credit_notes:approve",
@@ -187,7 +190,7 @@ const ROLE_PERMISSION_MAP: Record<string, string[]> = {
     "approvals:view",
   ],
   AR_CLERK: [
-    "invoices:create", "invoices:read", "invoices:update",
+    "invoices:create", "invoices:read", "invoices:update", "invoices:post", "invoices:void", "invoices:cancel",
     "payments:create", "payments:read", "payments:update",
     "customers:create", "customers:read", "customers:update",
     "credit_notes:create", "credit_notes:read", "credit_notes:update",
@@ -195,7 +198,7 @@ const ROLE_PERMISSION_MAP: Record<string, string[]> = {
     "reports:view",
   ],
   AP_CLERK: [
-    "invoices:read",
+    "invoices:read", "invoices:update",
     "payments:create", "payments:read",
     "customers:read",
     "journal_entries:read",

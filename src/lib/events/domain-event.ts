@@ -31,6 +31,10 @@ export const EventNames = {
   INVOICE_DELETED: "invoice.deleted",
   INVOICE_SENT: "invoice.sent",
   INVOICE_APPROVED: "invoice.approved",
+  INVOICE_POSTED: "invoice.posted",
+  INVOICE_VOIDED: "invoice.voided",
+  INVOICE_CANCELLED: "invoice.cancelled",
+  INVOICE_STATUS_CHANGED: "invoice.status_changed",
   INVOICE_PAID: "invoice.paid",
   INVOICE_WRITTEN_OFF: "invoice.written_off",
 
@@ -85,6 +89,45 @@ export interface InvoiceCreatedPayload {
   totalAmount: number;
   currency: string;
   dueDate: string;
+}
+
+export interface InvoiceApprovedPayload {
+  invoiceId: string;
+  invoiceNumber: string;
+  customerId: string;
+  organizationId: string;
+  totalAmount: number;
+}
+
+export interface InvoicePostedPayload {
+  invoiceId: string;
+  invoiceNumber: string;
+  customerId: string;
+  organizationId: string;
+  totalAmount: number;
+  currency: string;
+}
+
+export interface InvoiceVoidedPayload {
+  invoiceId: string;
+  invoiceNumber: string;
+  organizationId: string;
+  reason: string;
+}
+
+export interface InvoiceCancelledPayload {
+  invoiceId: string;
+  invoiceNumber: string;
+  organizationId: string;
+  reason: string;
+}
+
+export interface InvoiceStatusChangedPayload {
+  invoiceId: string;
+  invoiceNumber: string;
+  organizationId: string;
+  fromStatus: string;
+  toStatus: string;
 }
 
 export interface InvoicePaidPayload {

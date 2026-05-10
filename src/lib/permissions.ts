@@ -39,7 +39,8 @@ export type PermissionString = `${ResourceKey}:${ActionKey}`;
 export const ALL_PERMISSIONS: PermissionString[] = [
   // Invoices
   "invoices:create", "invoices:read", "invoices:update", "invoices:delete",
-  "invoices:approve", "invoices:export",
+  "invoices:approve", "invoices:post", "invoices:void", "invoices:cancel",
+  "invoices:export",
   // Payments
   "payments:create", "payments:read", "payments:update", "payments:delete",
   "payments:approve", "payments:refund", "payments:export",

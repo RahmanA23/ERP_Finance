@@ -31,12 +31,13 @@ enum AccountType {
 
 enum InvoiceStatus {
   DRAFT
-  SENT
-  PARTIAL
+  PENDING_APPROVAL
+  APPROVED
+  POSTED
+  PARTIALLY_PAID
   PAID
-  OVERPAID
+  VOID
   CANCELLED
-  WRITTEN_OFF
 
   @@map("invoice_status")
 }
@@ -182,6 +183,10 @@ model User {
 
   createdInvoices      Invoice[]             @relation("createdInvoices")
   updatedInvoices      Invoice[]             @relation("updatedInvoices")
+  approvedInvoices     Invoice[]             @relation("approvedInvoices")
+  postedInvoices       Invoice[]             @relation("postedInvoices")
+  voidedInvoices       Invoice[]             @relation("voidedInvoices")
+  cancelledInvoices    Invoice[]             @relation("cancelledInvoices")
   createdPayments      Payment[]             @relation("createdPayments")
   updatedPayments      Payment[]             @relation("updatedPayments")
   createdAllocations   PaymentAllocation[]   @relation("createdAllocations")
@@ -417,6 +422,22 @@ model TaxRate {
   @@map("tax_rates")
 }
 
+// --- Invoice Number Counters (per organization, per month) ---
+model InvoiceNumberCounter {
+  id              String   @id @default(uuid()) @db.Uuid
+  organizationId  String   @map("organization_id") @db.Uuid
+  yearMonth       String   @map("year_month") @db.VarChar(6)
+  lastSequence    Int      @default(0) @map("last_sequence")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, yearMonth])
+  @@index([organizationId])
+  @@map("invoice_number_counters")
+}
+
 // ============================================================================
 // CUSTOMER MANAGEMENT
 // ============================================================================
@@ -526,6 +547,9 @@ model Invoice {
   dueDate        DateTime      @map("due_date") @db.Date
   status         InvoiceStatus @default(DRAFT)
   subtotal       Decimal       @default(0) @db.Decimal(19, 4)
+  discountPercent Decimal      @default(0) @map("discount_percent") @db.Decimal(5, 2)
+  discountAmount Decimal       @default(0) @map("discount_amount") @db.Decimal(19, 4)
+  discountType   String?       @default("PERCENTAGE") @map("discount_type") @db.VarChar(20)
   taxTotal       Decimal       @default(0) @map("tax_total") @db.Decimal(19, 4)
   totalAmount    Decimal       @default(0) @map("total_amount") @db.Decimal(19, 4)
   balanceDue     Decimal       @default(0) @map("balance_due") @db.Decimal(19, 4)
@@ -535,6 +559,16 @@ model Invoice {
   terms          String?       @db.Text
   createdBy      String        @map("created_by") @db.Uuid
   updatedBy      String?       @map("updated_by") @db.Uuid
+  approvedBy     String?       @map("approved_by") @db.Uuid
+  approvedAt     DateTime?     @map("approved_at")
+  postedBy       String?       @map("posted_by") @db.Uuid
+  postedAt       DateTime?     @map("posted_at")
+  voidedBy       String?       @map("voided_by") @db.Uuid
+  voidedAt       DateTime?     @map("voided_at")
+  voidReason     String?       @map("void_reason") @db.Text
+  cancelledBy    String?       @map("cancelled_by") @db.Uuid
+  cancelledAt    DateTime?     @map("cancelled_at")
+  cancelReason   String?       @map("cancel_reason") @db.Text
   createdAt      DateTime      @default(now()) @map("created_at")
   updatedAt      DateTime      @updatedAt @map("updated_at")
   deletedAt      DateTime?     @map("deleted_at")
@@ -545,6 +579,10 @@ model Invoice {
   currency          Currency              @relation(fields: [currencyId], references: [code])
   createdByUser     User                  @relation("createdInvoices", fields: [createdBy], references: [id])
   updatedByUser     User?                 @relation("updatedInvoices", fields: [updatedBy], references: [id])
+  approvedByUser    User?                 @relation("approvedInvoices", fields: [approvedBy], references: [id])
+  postedByUser      User?                 @relation("postedInvoices", fields: [postedBy], references: [id])
+  voidedByUser      User?                 @relation("voidedInvoices", fields: [voidedBy], references: [id])
+  cancelledByUser   User?                 @relation("cancelledInvoices", fields: [cancelledBy], references: [id])
 
   lineItems         InvoiceLineItem[]
   paymentAllocations PaymentAllocation[]
@@ -562,16 +600,19 @@ model Invoice {
 }
 
 model InvoiceLineItem {
-  id          String  @id @default(uuid()) @db.Uuid
-  invoiceId   String  @map("invoice_id") @db.Uuid
-  lineNumber  Int     @map("line_number")
-  description String  @db.Text
-  quantity    Decimal @default(1) @db.Decimal(15, 4)
-  unitPrice   Decimal @default(0) @map("unit_price") @db.Decimal(19, 4)
-  taxRateId   String? @map("tax_rate_id") @db.Uuid
-  taxAmount   Decimal @default(0) @map("tax_amount") @db.Decimal(19, 4)
-  totalAmount Decimal @default(0) @map("total_amount") @db.Decimal(19, 4)
-  sortOrder   Int     @default(0) @map("sort_order")
+  id              String  @id @default(uuid()) @db.Uuid
+  invoiceId       String  @map("invoice_id") @db.Uuid
+  lineNumber      Int     @map("line_number")
+  description     String  @db.Text
+  quantity        Decimal @default(1) @db.Decimal(15, 4)
+  unitPrice       Decimal @default(0) @map("unit_price") @db.Decimal(19, 4)
+  discountPercent Decimal @default(0) @map("discount_percent") @db.Decimal(5, 2)
+  discountAmount  Decimal @default(0) @map("discount_amount") @db.Decimal(19, 4)
+  taxRateId       String? @map("tax_rate_id") @db.Uuid
+  taxAmount       Decimal @default(0) @map("tax_amount") @db.Decimal(19, 4)
+  totalAmount     Decimal @default(0) @map("total_amount") @db.Decimal(19, 4)
+  lineTotal       Decimal @default(0) @map("line_total") @db.Decimal(19, 4)
+  sortOrder       Int     @default(0) @map("sort_order")
 
   invoice Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   taxRate TaxRate? @relation(fields: [taxRateId], references: [id])
